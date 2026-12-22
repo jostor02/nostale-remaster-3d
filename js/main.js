@@ -48,9 +48,9 @@ async function enterGame(user) {
     $('loading-text').textContent = 'Cargando motor PlayCanvas…';
     const pc = await import('playcanvas');
     $('loading-text').textContent = 'Cargando a Kaen…';
-    const { buildKaen } = await import('./kaen.js');
-    const { buildRiggedKaen } = await import('./kaen-riggeado.js');
-    const { buildSpriteKaen } = await import('./kaen-sprite.js');
+    const { buildKaen } = await import('./kaen.js?v=sprite1');
+    const { buildRiggedKaen } = await import('./kaen-riggeado.js?v=sprite1');
+    const { buildSpriteKaen } = await import('./kaen-sprite.js?v=sprite1');
     stopGame = await startLab(pc, buildKaen, buildRiggedKaen, buildSpriteKaen);
     $('loading').hidden = true;
   } catch (err) {
