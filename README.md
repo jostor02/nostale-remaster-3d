@@ -39,8 +39,8 @@ index.html            Login provisional + laboratorio (PlayCanvas)
 galacean-test.html    Prueba mínima del motor Galacean
 css/style.css         Estilos del login y el HUD
 js/main.js            Login, cámara orbital, movimiento, joystick
-js/kaen.js            Kaen: segmentación, pintura por zonas y animación
-assets/kaen.obj       Modelo de Kaen (sin UVs; se pinta por zonas en código)
+js/kaen.js            Kaen procedural «lego»: primitivas low-poly, cara detallada y animación
+assets/kaen.obj       Modelo OBJ de Jose (solo referencia; ya no se carga en el juego)
 ```
 
 Sin build: HTML + módulos ES + motores por CDN con versión fijada
@@ -48,21 +48,27 @@ Sin build: HTML + módulos ES + motores por CDN con versión fijada
 
 ### Cómo está hecho Kaen
 
-El OBJ viene en pose neutra, sin UVs ni materiales. En `js/kaen.js`:
+El OBJ segmentado se veía roto en el juego (piezas desgarradas y colores
+lavados), así que por decisión de Jose volvimos al personaje **procedural
+poliédrico «lego»**, que tenía mejor movilidad, para ir mejorándolo poco a
+poco desde ahí — con la cara detallada del concepto. En `js/kaen.js`:
 
-- **Pintura por zonas** con colores por vértice según la posición original
-  (pelo y trenza, bufanda carmesí, capa, coraza con emblema de llama, mangas
-  marfil, cuero, botas, vaina).
-- **Segmentación en piezas rígidas jerárquicas** (pelvis → torso → cabeza y
-  brazos; pelvis → muslos → espinillas), cada una rotando entera desde su
-  pivote. Nunca se deforman vértices: deformar la malla la rompe.
-- **Solape en las articulaciones**: los triángulos de las bandas de junta se
-  duplican en la pieza padre y la hija, para que al moverse no se abran
-  huecos ni se vea el modelo "roto".
-- **Animación procedural con peso**: idle vivo (respiración, mirada, capa),
-  andar y correr con fase sincronizada con el desplazamiento, brazos en
-  contrafase, rodillas que flexionan en la fase de balanceo, rebote de pelvis
-  y salto con recogida y aterrizaje.
+- **Primitivas y mallas low-poly propias** (facetadas a propósito), colores
+  saturados con un toque de emisión tipo toon para que no se laven con la luz.
+- **Cara detallada**: ojos ámbar con iris, pupila y brillo, pestañas, cejas,
+  nariz, boca y rubor; parpadea y las pupilas siguen la mirada.
+- **Jerarquía verdadera** (pelvis → torso → cabeza y brazos; pelvis →
+  piernas), cada pieza rotando entera desde su pivote, con **solape en las
+  juntas** (hombreras, manguitos, rodilleras, caña de bota) para que al
+  moverse no se abran huecos ni se vea roto.
+- **Andar y correr sin patinar**: trayectoria de pie con IK de dos huesos,
+  fase que avanza por distancia recorrida y pie en apoyo retrocediendo
+  exactamente a la velocidad del cuerpo. Brazos en contrafase,
+  contrarrotación pelvis/torso, inclinación al acelerar, frenar y girar,
+  salto recogido con aterrizaje flexionado y muelles en capa, bufanda,
+  trenza, faldones y vaina. Idle vivo: respiración, mirada y balanceo.
+- El OBJ (`assets/kaen.obj`) se conserva como **referencia de diseño**;
+  ya no se carga en el juego.
 
 ## Desplegar en GitHub Pages
 
@@ -99,8 +105,8 @@ se itera a mano en GitHub.
 ## Roadmap (cosa por cosa)
 
 1. **Kaen al 100 %** en el laboratorio: forma, cara/pelo, texturas y movimiento.
-2. **SP Guerrero de fuego** con el mismo método (modelo en pose neutra,
-   segmentado, sin deformar la malla; sin ruedas de fuego, andando).
+2. **SP Guerrero de fuego** con el mismo método procedural «lego»
+   (sin ruedas de fuego, andando como el personaje normal).
 3. **Capital**: plaza, Comercial, Distrito Verde, La Aguja — pacífica, solo paseo.
 4. **Inventario y panel de personaje** funcionales (equipar, estadísticas).
 5. **Primera zona de combate fuera de Capital**: enemigos, barra de

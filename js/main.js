@@ -104,7 +104,7 @@ async function startLab(pc, buildKaen) {
   app.root.addChild(disc);
 
   // Kaen.
-  const kaen = await buildKaen(pc, app, 'assets/kaen.obj');
+  const kaen = await buildKaen(pc, app); // procedural «lego»; el OBJ queda como referencia
   app.root.addChild(kaen.root);
 
   // ---- Estado del personaje ----
