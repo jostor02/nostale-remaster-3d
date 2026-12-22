@@ -1,0 +1,16 @@
+# Dependencias y builds (el proyecto funciona sin build; esto es por si se añade)
+node_modules/
+dist/
+.vite/
+
+# Sistema y editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Secretos: nunca subir credenciales ni tokens
+.env
+.env.*
+*.pem
+*.key

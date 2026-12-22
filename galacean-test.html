@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prueba Galacean · Ecos de Capital</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; overflow: hidden; background: #1a1426; color: #f3e9d2;
+    font-family: Georgia, 'Times New Roman', serif; }
+  #canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  #panel { position: absolute; top: 14px; left: 14px; max-width: 340px; padding: 14px 18px;
+    background: rgba(24,17,40,.82); border: 1px solid rgba(232,197,120,.55); border-radius: 12px; }
+  #panel h1 { font-size: 20px; color: #f6d98b; margin-bottom: 6px; }
+  #panel p { font-size: 14px; line-height: 1.5; color: #e8d9b8; }
+  #status { margin-top: 8px; font-family: monospace; font-size: 12.5px; color: #b79ced; white-space: pre-wrap; }
+  #panel a { color: #b79ced; }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "@galacean/engine": "https://cdn.jsdelivr.net/npm/@galacean/engine@1.6.13/+esm"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+<div id="panel">
+  <h1>Prueba del motor Galacean</h1>
+  <p>Escena mínima de estudio (esfera, cubo y disco) para comparar arranque y
+     rendimiento con PlayCanvas. Arrastra para girar la vista.
+     <a href="index.html">← Volver al juego</a></p>
+  <p id="status">Cargando @galacean/engine…</p>
+</div>
+
+<script>
+  window.addEventListener('error', (e) => {
+    document.getElementById('status').textContent = 'Error: ' + (e.message || e.type);
+  });
+  window.addEventListener('unhandledrejection', (e) => {
+    document.getElementById('status').textContent =
+      'Error: ' + ((e.reason && e.reason.message) || e.reason);
+  });
+</script>
+<script type="module">
+import {
+  WebGLEngine, Camera, DirectLight, MeshRenderer, PrimitiveMesh,
+  BlinnPhongMaterial, Color, Vector3,
+} from '@galacean/engine';
+
+const status = document.getElementById('status');
+const t0 = performance.now();
+
+const engine = await WebGLEngine.create({ canvas: 'canvas' });
+engine.canvas.resizeByClientSize();
+const scene = engine.sceneManager.activeScene;
+scene.background.solidColor = new Color(0.13, 0.10, 0.22, 1);
+const root = scene.createRootEntity('Root');
+
+// Luz direccional cálida.
+const lightEntity = root.createChild('Light');
+const light = lightEntity.addComponent(DirectLight);
+light.color = new Color(1, 0.86, 0.70, 1);
+light.intensity = 1.1;
+lightEntity.transform.setRotation(-52, 38, 0);
+
+// Cámara orbital manual (arrastrar).
+const cameraEntity = root.createChild('Camera');
+const camera = cameraEntity.addComponent(Camera);
+camera.fieldOfView = 42;
+let yaw = 25, pitch = 16;
+const dist = 6.5;
+function placeCamera() {
+  const yr = yaw * Math.PI / 180, pr = pitch * Math.PI / 180;
+  cameraEntity.transform.setPosition(
+    Math.sin(yr) * Math.cos(pr) * dist,
+    0.8 + Math.sin(pr) * dist,
+    Math.cos(yr) * Math.cos(pr) * dist);
+  cameraEntity.transform.lookAt(new Vector3(0, 0.8, 0));
+}
+placeCamera();
+let dragging = false, lx = 0, ly = 0;
+const canvas = document.getElementById('canvas');
+canvas.addEventListener('pointerdown', (e) => { dragging = true; lx = e.clientX; ly = e.clientY; });
+addEventListener('pointermove', (e) => {
+  if (!dragging) return;
+  yaw -= (e.clientX - lx) * 0.35;
+  pitch = Math.max(-5, Math.min(60, pitch + (e.clientY - ly) * 0.3));
+  lx = e.clientX; ly = e.clientY;
+  placeCamera();
+});
+addEventListener('pointerup', () => { dragging = false; });
+
+// Disco de estudio + esfera (bufanda) + cubo (coraza) girando.
+function addMesh(name, mesh, color, pos) {
+  const e = root.createChild(name);
+  const r = e.addComponent(MeshRenderer);
+  r.mesh = mesh;
+  const m = new BlinnPhongMaterial(engine);
+  m.baseColor = color;
+  r.setMaterial(m);
+  e.transform.setPosition(pos[0], pos[1], pos[2]);
+  return e;
+}
+addMesh('Disc', PrimitiveMesh.createCylinder(engine, 3.2, 3.2, 0.08, 48),
+  new Color(0.30, 0.27, 0.40, 1), [0, -0.04, 0]);
+const sphere = addMesh('Sphere', PrimitiveMesh.createSphere(engine, 0.72, 32),
+  new Color(0.72, 0.10, 0.16, 1), [-1.05, 0.78, 0]);
+const cube = addMesh('Cube', PrimitiveMesh.createCuboid(engine, 1.05, 1.05, 1.05),
+  new Color(0.20, 0.22, 0.30, 1), [1.05, 0.62, 0]);
+
+engine.run();
+
+// Rotación + medición simple de FPS.
+let frames = 0, lastReport = performance.now(), angle = 0, lastT = performance.now();
+function tick(now) {
+  const dt = Math.min(0.05, (now - lastT) / 1000);
+  lastT = now;
+  angle += dt * 55;
+  sphere.transform.setRotation(0, angle, 0);
+  cube.transform.setRotation(angle * 0.6, angle, 0);
+  frames++;
+  if (now - lastReport > 1000) {
+    const fps = Math.round(frames * 1000 / (now - lastReport));
+    status.textContent =
+      `Galacean OK · motor listo en ${Math.round(performance.now() - t0)} ms desde la carga del módulo\n` +
+      `FPS aprox.: ${fps} · arrastra para girar`;
+    frames = 0; lastReport = now;
+  }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+window.__galacean = { engine };
+</script>
+</body>
+</html>

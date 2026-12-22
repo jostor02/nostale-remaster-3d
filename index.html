@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Ecos de Capital · Remaster 3D fan-made</title>
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{
+  "imports": {
+    "playcanvas": "https://cdn.jsdelivr.net/npm/playcanvas@2.24.2/build/playcanvas.mjs"
+  }
+}
+</script>
+</head>
+<body>
+
+<!-- ===== Pantalla de inicio de sesión (provisional) ===== -->
+<section id="login-screen">
+  <div class="login-sky"></div>
+  <div class="login-card">
+    <p class="login-kicker">Remaster 3D fan-made inspirado en NosTale</p>
+    <h1 class="login-title">ECOS<br>DE CAPITAL</h1>
+    <p class="login-sub">Laboratorio de personaje · Kaen</p>
+
+    <form id="login-form" autocomplete="off">
+      <label for="login-user">Usuario</label>
+      <input id="login-user" type="text" placeholder="Tu nombre de aventurero" maxlength="24" required>
+      <label for="login-pass">Contraseña</label>
+      <input id="login-pass" type="password" placeholder="La que quieras, es provisional" required>
+      <button id="login-button" type="submit">Entrar a Capital</button>
+      <p id="login-error" class="login-error" hidden>Escribe un usuario y una contraseña (cualquiera vale).</p>
+    </form>
+
+    <p class="login-warning">
+      ⚠️ Inicio de sesión <strong>provisional y local</strong>: no hay servidor ni cuentas reales,
+      la contraseña no se guarda ni se envía a ningún sitio. <strong>No uses una contraseña real.</strong>
+      Solo se recuerda tu nombre en este navegador para saludarte.
+    </p>
+    <p class="login-links"><a href="galacean-test.html">Prueba del motor Galacean →</a></p>
+  </div>
+</section>
+
+<!-- ===== Juego / laboratorio ===== -->
+<section id="game-screen" hidden>
+  <canvas id="game-canvas"></canvas>
+
+  <header id="hud-top">
+    <div class="hud-title">✦ Ecos de Capital <span>· Laboratorio de Kaen</span></div>
+    <div class="hud-user">
+      <span id="hud-greeting"></span>
+      <button id="logout-button" type="button">Salir</button>
+    </div>
+  </header>
+
+  <div id="hud-controls">
+    <strong>WASD</strong> moverse · <strong>Shift</strong> correr · <strong>Espacio</strong> saltar ·
+    <strong>Arrastrar</strong> rotar cámara · <strong>Rueda / pellizco</strong> zoom
+  </div>
+
+  <div id="loading" hidden>
+    <div class="loading-box">
+      <p class="loading-title">Capital</p>
+      <p id="loading-text">Cargando motor y personaje…</p>
+    </div>
+  </div>
+
+  <div id="joystick" hidden><div id="joystick-nub"></div></div>
+  <button id="jump-button" type="button" hidden>Saltar</button>
+</section>
+
+<div id="error-box" hidden></div>
+
+<script>
+  // Trampa de errores visible: si algo falla, se lee en pantalla (y en capturas).
+  window.addEventListener('error', (e) => {
+    const box = document.getElementById('error-box');
+    box.hidden = false;
+    box.textContent = 'Error: ' + (e.message || e.type);
+  });
+  window.addEventListener('unhandledrejection', (e) => {
+    const box = document.getElementById('error-box');
+    box.hidden = false;
+    box.textContent = 'Error: ' + ((e.reason && e.reason.message) || e.reason);
+  });
+</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
