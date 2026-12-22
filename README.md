@@ -39,8 +39,10 @@ index.html            Login provisional + laboratorio (PlayCanvas)
 galacean-test.html    Prueba mínima del motor Galacean
 css/style.css         Estilos del login y el HUD
 js/main.js            Login, cámara orbital, movimiento, joystick
-js/kaen.js            Kaen procedural «lego»: primitivas low-poly, cara detallada y animación
-assets/kaen.obj       Modelo OBJ de Jose (solo referencia; ya no se carga en el juego)
+js/kaen-riggeado.js   Kaen principal: glTF riggeado (Mesh2Motion, buffer base64) + cara detallada
+js/kaen.js            Kaen procedural «lego» de reserva (tecla B para comparar)
+assets/kaen-riggeado.gltf  Modelo de Jose con esqueleto y animaciones (pesos corregidos)
+assets/kaen.obj       Modelo OBJ de Jose (solo referencia de diseño)
 ```
 
 Sin build: HTML + módulos ES + motores por CDN con versión fijada
@@ -48,10 +50,14 @@ Sin build: HTML + módulos ES + motores por CDN con versión fijada
 
 ### Cómo está hecho Kaen
 
-El OBJ segmentado se veía roto en el juego (piezas desgarradas y colores
-lavados), así que por decisión de Jose volvimos al personaje **procedural
-poliédrico «lego»**, que tenía mejor movilidad, para ir mejorándolo poco a
-poco desde ahí — con la cara detallada del concepto. En `js/kaen.js`:
+El personaje principal es ahora el **modelo de Jose riggeado con
+Mesh2Motion** (`assets/kaen-riggeado.gltf`, esqueleto humano con Idle, Walk,
+Sprint y Jump), con los pesos de la capa, la bufanda y la vaina corregidos
+para que no sigan brazos ni piernas, y la cara detallada pegada al hueso de
+la cabeza (`js/kaen-riggeado.js`). La velocidad de los clips se casa con la
+zancada medida para que los pies no patinen. Con la **tecla B** (o el botón
+del HUD) se alterna con el Kaen **procedural poliédrico «lego»** de reserva,
+que tenía mejor movilidad, para comparar. En `js/kaen.js`:
 
 - **Primitivas y mallas low-poly propias** (facetadas a propósito), colores
   saturados con un toque de emisión tipo toon para que no se laven con la luz.

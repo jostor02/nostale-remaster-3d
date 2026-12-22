@@ -49,7 +49,8 @@ async function enterGame(user) {
     const pc = await import('playcanvas');
     $('loading-text').textContent = 'Cargando a Kaen…';
     const { buildKaen } = await import('./kaen.js');
-    stopGame = await startLab(pc, buildKaen);
+    const { buildRiggedKaen } = await import('./kaen-riggeado.js');
+    stopGame = await startLab(pc, buildKaen, buildRiggedKaen);
     $('loading').hidden = true;
   } catch (err) {
     $('loading-text').textContent = 'No se pudo cargar: ' + err.message;
@@ -57,7 +58,7 @@ async function enterGame(user) {
   }
 }
 
-async function startLab(pc, buildKaen) {
+async function startLab(pc, buildKaen, buildRiggedKaen) {
   const canvas = $('game-canvas');
   const app = new pc.Application(canvas, {
     graphicsDeviceOptions: { antialias: true, alpha: false },
@@ -73,7 +74,7 @@ async function startLab(pc, buildKaen) {
     fov: 42, nearClip: 0.1, farClip: 80,
   });
   app.root.addChild(camera);
-  let camYaw = 180, camPitch = 14, camDist = 3.6; // de frente al arrancar
+  let camYaw = 180, camPitch = 14, camDist = 3.6, camTargetY = 1.02; // de frente al arrancar
 
   // Luz cálida de estudio + relleno frío.
   const sun = new pc.Entity('sun');
@@ -103,9 +104,30 @@ async function startLab(pc, buildKaen) {
   disc.render.receiveShadows = true;
   app.root.addChild(disc);
 
-  // Kaen.
-  const kaen = await buildKaen(pc, app); // procedural «lego»; el OBJ queda como referencia
-  app.root.addChild(kaen.root);
+  // Kaen riggeado (principal) y Kaen «lego» procedural (reserva, tecla B).
+  const rigged = await buildRiggedKaen(pc, app);
+  const lego = await buildKaen(pc, app);
+  app.root.addChild(rigged.root);
+  app.root.addChild(lego.root);
+  lego.root.enabled = false;
+  let kaen = rigged;
+  let kaenName = 'riggeado';
+  const toggleButton = $('toggle-button');
+  function setKaen(name) {
+    kaenName = name;
+    kaen = name === 'riggeado' ? rigged : lego;
+    rigged.root.enabled = name === 'riggeado';
+    lego.root.enabled = name === 'lego';
+    if (toggleButton) {
+      toggleButton.textContent = name === 'riggeado'
+        ? 'Kaen riggeado · B: ver lego' : 'Kaen lego · B: ver riggeado';
+    }
+  }
+  setKaen('riggeado');
+  if (toggleButton) {
+    toggleButton.addEventListener('click', () =>
+      setKaen(kaenName === 'riggeado' ? 'lego' : 'riggeado'));
+  }
 
   // ---- Estado del personaje ----
   const pos = new pc.Vec3(0, 0, 0);
@@ -120,6 +142,9 @@ async function startLab(pc, buildKaen) {
   const onKey = (down) => (e) => {
     keys[e.code] = down;
     if (e.code === 'Space') { e.preventDefault(); if (down) jump(); }
+    if (e.code === 'KeyB' && down && !e.repeat) {
+      setKaen(kaenName === 'riggeado' ? 'lego' : 'riggeado');
+    }
   };
   const kd = onKey(true), ku = onKey(false);
   addEventListener('keydown', kd);
@@ -200,7 +225,9 @@ async function startLab(pc, buildKaen) {
     if (joy.active) { ix = joy.x; iz = joy.y; }
     const run = keys.ShiftLeft || keys.ShiftRight || (joy.active && Math.hypot(joy.x, joy.y) > 0.85);
     const inputLen = Math.min(1, Math.hypot(ix, iz));
-    const targetSpeed = inputLen > 0.05 ? (run ? 4.1 : 1.65) * inputLen : 0;
+    const walkSpeed = kaen.walkSpeed || 1.65;
+    const sprintSpeed = kaen.sprintSpeed || 4.1;
+    const targetSpeed = inputLen > 0.05 ? (run ? sprintSpeed : walkSpeed) * inputLen : 0;
     speed += (targetSpeed - speed) * Math.min(1, dt * (targetSpeed > speed ? 6 : 9));
 
     if (inputLen > 0.05) {
@@ -229,11 +256,11 @@ async function startLab(pc, buildKaen) {
 
     kaen.root.setPosition(pos.x, pos.y, pos.z);
     kaen.root.setEulerAngles(0, yaw, 0);
-    kaen.update(dt, speed, air, vy);
+    kaen.update(dt, speed, air, vy, grounded);
 
     // Cámara orbital siguiendo a Kaen.
     const yawR = camYaw * Math.PI / 180, pitchR = camPitch * Math.PI / 180;
-    const target = new pc.Vec3(pos.x, pos.y + 1.02, pos.z);
+    const target = new pc.Vec3(pos.x, pos.y + camTargetY, pos.z);
     camera.setPosition(
       target.x + Math.sin(yawR) * Math.cos(pitchR) * camDist,
       target.y + Math.sin(pitchR) * camDist,
@@ -243,7 +270,14 @@ async function startLab(pc, buildKaen) {
 
   app.start();
   // Gancho de depuración/verificación (consola y capturas automatizadas).
-  window.__lab = { app, kaen, keys, getState: () => ({ pos: [pos.x, pos.y, pos.z], yaw, speed }) };
+  window.__lab = {
+    app, keys, setKaen,
+    get kaen() { return kaen; },
+    getState: () => ({ pos: [pos.x, pos.y, pos.z], yaw, speed, grounded, kaenName,
+      animState: kaen.getState ? kaen.getState() : null }),
+    setCamera: (yawDeg, pitchDeg, dist, targetY) => { camYaw = yawDeg; camPitch = pitchDeg; camDist = dist; if (targetY !== undefined) camTargetY = targetY; },
+    teleport: (x, z, yawDeg) => { pos.x = x; pos.z = z; if (yawDeg !== undefined) yaw = yawDeg; },
+  };
 
   return () => { app.destroy(); gameStarted = false; };
 }
