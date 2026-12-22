@@ -29,6 +29,11 @@ python3 -m http.server 8000
 | Moverse | `W A S D` | Joystick |
 | Correr | `Shift` | Joystick a fondo |
 | Saltar | `Espacio` | Botón *Saltar* |
+| Atacar (sprite) | `F` | Botón *⚔ Atacar* |
+| Habilidad de fuego (sprite) | `Q` | Botón *🔥 Habilidad* |
+| Sentarse / levantarse (sprite) | `C` | Botón *Sentarse* |
+| Gestos (sprite) | `1` saludar · `2` reverencia · `3` reír · `4` pulgar arriba | — |
+| Cambiar personaje | `V` rota sprite → riggeado → lego | Botón del HUD |
 | Rotar cámara | Arrastrar | Arrastrar |
 | Zoom | Rueda | Pellizco |
 
@@ -39,8 +44,10 @@ index.html            Login provisional + laboratorio (PlayCanvas)
 galacean-test.html    Prueba mínima del motor Galacean
 css/style.css         Estilos del login y el HUD
 js/main.js            Login, cámara orbital, movimiento, joystick
-js/kaen-riggeado.js   Kaen principal: glTF riggeado (Mesh2Motion, buffer base64) + cara detallada
-js/kaen.js            Kaen procedural «lego» de reserva (tecla B para comparar)
+js/kaen-sprite.js     Kaen principal: sprite 2.5D billboard (8 direcciones, ataque/habilidad/sentarse/gestos)
+js/kaen-sprites-data.js  Atlas de sprites WebP con alpha embebido en base64 (108 frames)
+js/kaen-riggeado.js   Kaen 3D riggeado (Mesh2Motion, buffer base64) + cara detallada
+js/kaen.js            Kaen procedural «lego» de reserva
 assets/kaen-riggeado.gltf  Modelo de Jose con esqueleto y animaciones (pesos corregidos)
 assets/kaen.obj       Modelo OBJ de Jose (solo referencia de diseño)
 ```
@@ -50,14 +57,17 @@ Sin build: HTML + módulos ES + motores por CDN con versión fijada
 
 ### Cómo está hecho Kaen
 
-El personaje principal es ahora el **modelo de Jose riggeado con
-Mesh2Motion** (`assets/kaen-riggeado.gltf`, esqueleto humano con Idle, Walk,
-Sprint y Jump), con los pesos de la capa, la bufanda y la vaina corregidos
-para que no sigan brazos ni piernas, y la cara detallada pegada al hueso de
-la cabeza (`js/kaen-riggeado.js`). La velocidad de los clips se casa con la
-zancada medida para que los pies no patinen. Con la **tecla B** (o el botón
-del HUD) se alterna con el Kaen **procedural poliédrico «lego»** de reserva,
-que tenía mejor movilidad, para comparar. En `js/kaen.js`:
+El personaje principal es ahora **Kaen en sprite 2.5D** (`js/kaen-sprite.js`):
+un billboard 2D dentro del mundo 3D, como en NosTale, con las hojas de
+sprites de proporciones humanas aprobadas por Jose recortadas en un atlas de
+108 frames (idle respirando, sentado respirando, andar en 8 direcciones,
+correr, ataques en 6 orientaciones, habilidad de fuego, salto y gestos;
+izquierda espejada desde derecha). Con la **tecla V** (o el botón del HUD)
+se rota entre sprite, el **modelo de Jose riggeado con Mesh2Motion**
+(`assets/kaen-riggeado.gltf`, esqueleto humano con Idle, Walk, Sprint y Jump,
+pesos de capa/bufanda/vaina corregidos y cara detallada pegada al hueso de
+la cabeza, `js/kaen-riggeado.js`) y el Kaen **procedural poliédrico «lego»**
+de reserva, para comparar. En `js/kaen.js`:
 
 - **Primitivas y mallas low-poly propias** (facetadas a propósito), colores
   saturados con un toque de emisión tipo toon para que no se laven con la luz.

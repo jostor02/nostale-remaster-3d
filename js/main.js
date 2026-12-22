@@ -50,7 +50,8 @@ async function enterGame(user) {
     $('loading-text').textContent = 'Cargando a Kaen…';
     const { buildKaen } = await import('./kaen.js');
     const { buildRiggedKaen } = await import('./kaen-riggeado.js');
-    stopGame = await startLab(pc, buildKaen, buildRiggedKaen);
+    const { buildSpriteKaen } = await import('./kaen-sprite.js');
+    stopGame = await startLab(pc, buildKaen, buildRiggedKaen, buildSpriteKaen);
     $('loading').hidden = true;
   } catch (err) {
     $('loading-text').textContent = 'No se pudo cargar: ' + err.message;
@@ -58,7 +59,7 @@ async function enterGame(user) {
   }
 }
 
-async function startLab(pc, buildKaen, buildRiggedKaen) {
+async function startLab(pc, buildKaen, buildRiggedKaen, buildSpriteKaen) {
   const canvas = $('game-canvas');
   const app = new pc.Application(canvas, {
     graphicsDeviceOptions: { antialias: true, alpha: false },
@@ -104,30 +105,33 @@ async function startLab(pc, buildKaen, buildRiggedKaen) {
   disc.render.receiveShadows = true;
   app.root.addChild(disc);
 
-  // Kaen riggeado (principal) y Kaen «lego» procedural (reserva, tecla B).
+  // Kaen sprite 2.5D (principal), riggeado 3D y «lego» procedural.
+  // Tecla V (o botón del HUD) rota: Sprite -> Riggeado -> Lego.
+  const sprite = await buildSpriteKaen(pc, app);
   const rigged = await buildRiggedKaen(pc, app);
   const lego = await buildKaen(pc, app);
-  app.root.addChild(rigged.root);
-  app.root.addChild(lego.root);
-  lego.root.enabled = false;
-  let kaen = rigged;
-  let kaenName = 'riggeado';
+  const kaens = { sprite, riggeado: rigged, lego };
+  for (const k of Object.values(kaens)) app.root.addChild(k.root);
+  const MODES = ['sprite', 'riggeado', 'lego'];
+  const MODE_LABEL = {
+    sprite: 'Kaen sprite · V: ver riggeado',
+    riggeado: 'Kaen riggeado · V: ver lego',
+    lego: 'Kaen lego · V: ver sprite',
+  };
+  let kaen = sprite;
+  let kaenName = 'sprite';
   const toggleButton = $('toggle-button');
   function setKaen(name) {
     kaenName = name;
-    kaen = name === 'riggeado' ? rigged : lego;
-    rigged.root.enabled = name === 'riggeado';
-    lego.root.enabled = name === 'lego';
-    if (toggleButton) {
-      toggleButton.textContent = name === 'riggeado'
-        ? 'Kaen riggeado · B: ver lego' : 'Kaen lego · B: ver riggeado';
-    }
+    kaen = kaens[name];
+    for (const [n, k] of Object.entries(kaens)) k.root.enabled = n === name;
+    if (toggleButton) toggleButton.textContent = MODE_LABEL[name];
   }
-  setKaen('riggeado');
-  if (toggleButton) {
-    toggleButton.addEventListener('click', () =>
-      setKaen(kaenName === 'riggeado' ? 'lego' : 'riggeado'));
+  function cycleKaen() {
+    setKaen(MODES[(MODES.indexOf(kaenName) + 1) % MODES.length]);
   }
+  setKaen('sprite');
+  if (toggleButton) toggleButton.addEventListener('click', cycleKaen);
 
   // ---- Estado del personaje ----
   const pos = new pc.Vec3(0, 0, 0);
@@ -137,19 +141,31 @@ async function startLab(pc, buildKaen, buildRiggedKaen) {
   const joy = { x: 0, y: 0, active: false };
 
   const isTouch = matchMedia('(pointer: coarse)').matches;
-  if (isTouch) { $('joystick').hidden = false; $('jump-button').hidden = false; }
+  if (isTouch) { $('joystick').hidden = false; $('jump-button').hidden = false; $('action-buttons').hidden = false; }
 
   const onKey = (down) => (e) => {
     keys[e.code] = down;
     if (e.code === 'Space') { e.preventDefault(); if (down) jump(); }
-    if (e.code === 'KeyB' && down && !e.repeat) {
-      setKaen(kaenName === 'riggeado' ? 'lego' : 'riggeado');
+    if ((e.code === 'KeyV' || e.code === 'KeyB') && down && !e.repeat) cycleKaen();
+    if (down && !e.repeat && kaenName === 'sprite') {
+      if (e.code === 'KeyF') sprite.attack();
+      if (e.code === 'KeyQ') sprite.cast();
+      if (e.code === 'KeyC') sprite.toggleSit();
+      if (e.code === 'Digit1') sprite.emote('emote_wave');
+      if (e.code === 'Digit2') sprite.emote('emote_bow');
+      if (e.code === 'Digit3') sprite.emote('emote_laugh');
+      if (e.code === 'Digit4') sprite.emote('emote_thumb');
     }
   };
   const kd = onKey(true), ku = onKey(false);
   addEventListener('keydown', kd);
   addEventListener('keyup', ku);
-  function jump() { if (grounded) { vy = 4.6; grounded = false; } }
+  function jump() {
+    if (grounded) { vy = 4.6; grounded = false; if (sprite.stand) sprite.stand(); }
+  }
+  $('attack-button').addEventListener('pointerdown', (e) => { e.preventDefault(); if (kaenName === 'sprite') sprite.attack(); });
+  $('cast-button').addEventListener('pointerdown', (e) => { e.preventDefault(); if (kaenName === 'sprite') sprite.cast(); });
+  $('sit-button').addEventListener('pointerdown', (e) => { e.preventDefault(); if (kaenName === 'sprite') sprite.toggleSit(); });
   $('jump-button').addEventListener('pointerdown', (e) => { e.preventDefault(); jump(); });
 
   // ---- Cámara: arrastrar para rotar, rueda/pellizco para zoom ----
@@ -231,6 +247,7 @@ async function startLab(pc, buildKaen, buildRiggedKaen) {
     speed += (targetSpeed - speed) * Math.min(1, dt * (targetSpeed > speed ? 6 : 9));
 
     if (inputLen > 0.05) {
+      if (sprite.isSitting) sprite.stand();
       const camRad = camYaw * Math.PI / 180;
       // Adelante de la cámara en el plano (la cámara mira hacia -dir).
       const fx = -Math.sin(camRad), fz = -Math.cos(camRad);
@@ -256,7 +273,7 @@ async function startLab(pc, buildKaen, buildRiggedKaen) {
 
     kaen.root.setPosition(pos.x, pos.y, pos.z);
     kaen.root.setEulerAngles(0, yaw, 0);
-    kaen.update(dt, speed, air, vy, grounded);
+    kaen.update(dt, speed, air, vy, grounded, { camYaw, yaw, posY: pos.y });
 
     // Cámara orbital siguiendo a Kaen.
     const yawR = camYaw * Math.PI / 180, pitchR = camPitch * Math.PI / 180;
@@ -271,7 +288,13 @@ async function startLab(pc, buildKaen, buildRiggedKaen) {
   app.start();
   // Gancho de depuración/verificación (consola y capturas automatizadas).
   window.__lab = {
-    app, keys, setKaen,
+    app, keys, setKaen, cycleKaen,
+    action: (name) => {
+      if (name === 'attack') sprite.attack();
+      else if (name === 'cast') sprite.cast();
+      else if (name === 'sit') sprite.toggleSit();
+      else sprite.emote(name);
+    },
     get kaen() { return kaen; },
     getState: () => ({ pos: [pos.x, pos.y, pos.z], yaw, speed, grounded, kaenName,
       animState: kaen.getState ? kaen.getState() : null }),
